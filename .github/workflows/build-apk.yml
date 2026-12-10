@@ -8,41 +8,40 @@ on:
       - 'sbs/**'
       - 'build.gradle'
       - 'settings.gradle'
+      - 'gradle/wrapper/**'
       - '.github/workflows/build-apk.yml'
 
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-19" "build-tools;19.1.0"
-
-      - name: Switch to Java 8
+      - name: Set up Java 8
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
 
-      - name: Prepare project
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK packages
         run: |
-          chmod +x ./gradlew
-          sed -i "/apply from: '..\/..\/workspace\/signapk.gradle'/d" sbs/build.gradle
+          sdkmanager "platforms;android-19" "build-tools;21.1.2"
 
       - name: Build APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon clean assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: android-native-sbs-debug
-          path: sbs/build/outputs/apk/**/*.apk
+          path: sbs/build/outputs/apk/*.apk
+          if-no-files-found: error
